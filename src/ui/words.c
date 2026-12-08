@@ -44,7 +44,7 @@
 #define SHOWN_TIMERS 3                  /* more is not read off a screen */
 #define TEXT_MAX     1024
 
-enum { W_NONE, W_WORDS, W_RING, W_TIMERS };
+enum { W_NONE, W_WORDS, W_RING, W_TIMERS, W_ALARM };   /* W_ALARM: the next alarm, a chip over an app (no shade, no touch) */
 
 /* ---------------------------------------------------------------- messages (scene.h) */
 
@@ -92,6 +92,7 @@ static int what(const struct scene *s)
     if (w->on && (w->heard[0] || w->reply[0]) && (!w->idle || !w->hold_s || s->now - w->idle_at < w->hold_s * 1000LL)) return W_WORDS;
     if (w->timers_on && s->timers[0]) return W_RING;
     if (w->timers_on && w->nt && !w->timers_hidden) return W_TIMERS;
+    if (s->alarm[0] && !scene_visible(s)) return W_ALARM;    /* (the face shows its own) */
     return W_NONE;
 }
 
@@ -144,6 +145,7 @@ int scene_words(struct scene *s, long long now, float *alpha, int *next_ms)
             if (t[i].active && l > 0) { long long d = (l - 1) % 1000 + 1; if (!tick || d < tick) tick = d; }
         }
     }
+    if (k == W_ALARM) for (const char *c = s->alarm; *c; c++) secs = secs * 31 + (unsigned char)*c;
     if (k != W_NONE && (k != w->pic || w->ver != w->pic_ver || secs != w->pic_secs)) {
         w->pic = k; w->pic_ver = w->ver; w->pic_secs = secs; redraw = 1;
     }
@@ -173,13 +175,13 @@ int scene_words(struct scene *s, long long now, float *alpha, int *next_ms)
  * the panel is ours (else the app has the touch too) */
 int words_shown(const struct scene *s)
 {
-    return s->wd.shown && s->wd.solid && !drawer_open(s) && s->screen_on && (scene_visible(s) || s->wd.grab == 1);
+    return s->wd.shown && s->wd.solid && s->wd.pic != W_ALARM && !drawer_open(s) && s->screen_on && (scene_visible(s) || s->wd.grab == 1);
 }
 
 void scene_words_grab(struct scene *s, int state) { s->wd.grab = state; }
 int  scene_words_wants_grab(const struct scene *s)
 {
-    return s->wd.grab >= 0 && s->wd.shown && s->wd.solid && !drawer_open(s) && s->screen_on && !scene_visible(s);
+    return s->wd.grab >= 0 && s->wd.shown && s->wd.solid && s->wd.pic != W_ALARM && !drawer_open(s) && s->screen_on && !scene_visible(s);
 }
 
 void words_tap(struct scene *s, int x, int y)
@@ -345,17 +347,34 @@ static void timers_draw(struct scene *s, struct gfx *g, int ringing)
     }
 }
 
+/* the next alarm over an app: an alarm clock and its time on a dark pill, top right; the rest of the layer clear */
+static void alarm_draw(struct scene *s, struct gfx *g)
+{
+    float H = (float)s->h, W = (float)s->w, px = H * 0.055f, tw = width(s, s->alarm, strlen(s->alarm), px, 0);
+    float r = 0.42f * px, pad = 0.5f * px, gap = 0.35f * px, ph = 1.6f * px, pw = pad + 2 * r + gap + tw + pad;
+    float x1 = W - H * 0.03f, x0 = x1 - pw, y0 = H * 0.03f, cy = y0 + ph / 2;
+    gfx_rrect(g, x0, y0, x1, y0 + ph, ph / 2, 0x101216, 200);
+    float cx = x0 + pad + r, t = fmaxf(1.6f, r * 0.17f);
+    gfx_arc(g, cx, cy + 0.1f * r, 0.66f * r, t, 0, 6.2831853f, FG, 255);
+    gfx_rrect(g, cx - 0.98f * r, cy - 0.98f * r, cx - 0.48f * r, cy - 0.48f * r, 0.25f * r, FG, 255);
+    gfx_rrect(g, cx + 0.48f * r, cy - 0.98f * r, cx + 0.98f * r, cy - 0.48f * r, 0.25f * r, FG, 255);
+    gfx_rrect(g, cx - t / 2, cy - 0.3f * r, cx + t / 2, cy + 0.1f * r, t / 2, FG, 255);
+    put_text(s, g, s->alarm, strlen(s->alarm), px, 0, tw + 2, x0 + pad + 2 * r + gap, cy - px / 2, FG);
+}
+
 void scene_words_draw(struct scene *s, struct gfx *g)
 {
+    uint32_t shade = s->wd.pic == W_ALARM ? 0 : SHADE;
     for (int y = 0; y < g->h; y++) {                            /* the shade: the layer's own alpha, not a blend */
         uint32_t *row = g->px + (size_t)y * g->stride;
-        for (int x = 0; x < g->w; x++) row[x] = SHADE;
+        for (int x = 0; x < g->w; x++) row[x] = shade;
     }
     struct rect clip = g->clip;
     g->clip = (struct rect){ 0, 0, g->w, g->h };
     if (s->wd.pic == W_WORDS) words_draw(s, g);
     else if (s->wd.pic == W_RING) timers_draw(s, g, 1);
     else if (s->wd.pic == W_TIMERS) timers_draw(s, g, 0);
+    else if (s->wd.pic == W_ALARM) alarm_draw(s, g);
     g->clip = clip;
 }
 
