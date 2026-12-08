@@ -221,6 +221,16 @@ static void pill(struct scene *s, int id, float cx, float cy, float w, const cha
     hit(s, cx - w / 2 - U(8), cy - h / 2 - U(8), cx + w / 2 + U(8), cy + h / 2 + U(8), act, 0);
 }
 
+/* the next alarm (the Echo's own, "al"): an alarm clock and its time, centred on x (align 1) or right-aligned to it (2) */
+static void next_alarm(struct scene *s, float x, float y, float px, int align)
+{
+    if (!s->alarm[0]) return;
+    float tw = (float)text_measure(s, s->alarm, px, 0), r = 0.42f * px, gap = 0.35f * px, all = 2 * r + gap + tw;
+    float x0 = align == 2 ? x - all : x - all / 2;
+    icon(s, ID_FACE + 70, IC_ALARM, x0 + r, y + 0.5f * px, r, DIM, BG);
+    text(s, ID_FACE + 78, s->alarm, px, 0, tw + 2, x0 + 2 * r + gap, y, 0, DIM, 255);
+}
+
 static void caption(struct scene *s, int m, int *used)
 {
     float w = s->w, h = s->h, y = 0.8f * h, px = U(30); char buf[300] = "";
@@ -228,6 +238,12 @@ static void caption(struct scene *s, int m, int *used)
     *used = 1;
     switch (m) {
     case M_TIMER:
+        if (s->aring) {                 /* an alarm rings (perhaps with timers): Snooze beside Stop */
+            text(s, ID_FACE + 10, s->timers[0] ? s->timers : "Alarm", px, 1, 0.4f * w, 0.22f * w, y - U(15), 1, c, 255);
+            pill(s, ID_FACE + 63, 0.55f * w, y, 0.2f * w, "Snooze", gfx_scale(0xFFA51E, 0.6f), A_SNOOZE);
+            pill(s, ID_FACE + 60, 0.8f * w, y, 0.2f * w, "Stop", 0xFFA51E, A_TIMERSTOP);
+            break;
+        }
         text(s, ID_FACE + 10, s->timers[0] ? s->timers : "Timer", px, 1, 0.5f * w, 0.3f * w, y - U(15), 1, c, 255);
         pill(s, ID_FACE + 60, 0.72f * w, y, 0.22f * w, "Stop", 0xFFA51E, A_TIMERSTOP);
         break;
@@ -303,6 +319,7 @@ static void big_clock(struct scene *s, int m)
     float th = mask ? (float)mask->h : px, cy = (player ? 0.34f : 0.40f) * h;
     text(s, ID_FACE + 40, clk, px, 0, w, w / 2, cy - th / 2, 1, FG, 255);
     text(s, ID_FACE + 41, day, 0.085f * h, 0, 0.9f * w, w / 2, cy + th / 2 + 0.03f * h, 1, DIM, 255);
+    if (m != M_MUTE && m != M_DND && !player) next_alarm(s, w / 2, cy + th / 2 + 0.14f * h, 0.07f * h, 1);
     if (m == M_MUTE) text(s, ID_FACE + 10, "Microphone off", U(30), 0, 0.8f * w, w / 2, 0.87f * h - U(15), 1, RED, 255);
     else if (m == M_DND) text(s, ID_FACE + 10, "Do not disturb", U(30), 0, 0.8f * w, w / 2, 0.87f * h - U(15), 1, gfx_scale(VIOLET, 0.8f), 255);
     else if (player) miniplayer(s);
@@ -326,6 +343,7 @@ int face_view(struct scene *s, float dt)
     if (!used && s->music && (s->title[0] || s->mstate)) miniplayer(s), used = 1;
     if (used) text(s, ID_FACE + 20, clk, U(33), 0, s->w, s->w - U(28), U(14), 2, DIM, 255);
     else text(s, ID_FACE + 20, clk, U(47), 0, s->w, s->w / 2.0f, 0.83f * s->h, 1, DIM, 255);
+    next_alarm(s, s->w - U(28), used ? U(14) + U(40) : U(14), U(26), 2);  /* top right, under the small clock when it is there */
     if (s->face.poke_at && s->now - s->face.poke_at < POKE_MS + 400) moving = 1;
     return moving;
 }
@@ -342,6 +360,7 @@ int face_act(struct scene *s, int a, int arg, int ev)
     case A_ANSWER: send(s, "dropin %s", "answer"); break;
     case A_HANGUP: send(s, "dropin %s", "hangup"); break;
     case A_TIMERSTOP: send(s, "timer %s", "stop"); break;
+    case A_SNOOZE: send(s, "alarm %s", "snooze"); break;
     default: return 0;
     }
     return 1;

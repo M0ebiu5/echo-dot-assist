@@ -300,6 +300,9 @@ int main(int argc, char **argv)
     line("h12 1"); run(61000); png("clock_12h"); line("h12 0");
     line("lg ro"); run(61000); png("clock_ro"); line("lg -");        /* the date in the language spoken (lang.c) */
     line("p+ active-start 0"); run(400); png("clock_listening"); line("p- active-start");
+    line("al 6:30 AM"); run(400); png("face_alarm"); line("ck 1 1"); run(61000); png("clock_alarm");
+    line("ck 0 5"); line("timers Wecker 06:30"); line("ar 1"); run(400); png("alarm_ringing");
+    line("timers "); line("ar 0"); line("al "); run(300);
     line("ck 0 5"); run(500);
     /* what was said, the reply, the timers (words.c): over the face and over an app */
     line("wo 1 1 8"); line("wh What's the weather like tomorrow?");

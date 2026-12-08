@@ -37,6 +37,7 @@
 #include "screen.h"
 #include "board.h"
 #include "core.h"
+#include "alarms.h"
 #include "call.h"
 #include "json.h"
 #include "mass.h"
@@ -534,6 +535,7 @@ static void command(char *l)
     } else if (!strcmp(l, "dropin answer")) {                  /* (the UI's words: any call, Drop In's or a plugin's) */
         core_call_answer();                                       /* a ringing call only: never ends one answered meanwhile */
     } else if (!strcmp(l, "dropin hangup")) core_call_hangup("the screen");
+    else if (!strcmp(l, "alarm snooze")) { pthread_mutex_lock(&core_lock); core_alarm_snooze("the screen"); pthread_mutex_unlock(&core_lock); }
     else if (!strcmp(l, "timer stop")) { pthread_mutex_lock(&core_lock); core_alarm_stop("the screen"); pthread_mutex_unlock(&core_lock); }
     else if (!strcmp(l, "words clear")) screen_words(SCREEN_WORDS_RUN, NULL);   /* tapped away on the screen */
     else if (!strncmp(l, "timers hide ", 12)) { atomic_store(&hide_req, (unsigned)strtoul(l + 12, NULL, 10) + 1); screen_timers_changed(); }
@@ -689,7 +691,7 @@ static void web_url(char *out, size_t n)
 }
 
 #define NTIMERS 8
-static struct { int mute, dnd, oobe, evol, kiosk, mpage; char timers[300], peer[64], web[96]; struct core_timer run[NTIMERS]; int nrun; } now_s, sent_s;
+static struct { int mute, dnd, oobe, evol, kiosk, mpage, aring; char alarm[40]; char timers[300], peer[64], web[96]; struct core_timer run[NTIMERS]; int nrun; } now_s, sent_s;
 static struct core_timer hidden[NTIMERS]; static int nhidden = -1;   /* (the writer's) the list tapped away: -1 none */
 static unsigned tl_seq;                                         /* (the writer's) the last "tl" sent */
 
@@ -702,6 +704,13 @@ static void read_core(int slow)
     if (core_timers_ringing(names, sizeof names) <= 0) names[0] = 0;
     now_s.nrun = core_timers_running(now_s.run, NTIMERS);
     pthread_mutex_unlock(&core_lock);
+    /* the Echo's own alarms (alarms.h): the next one as the face shows it ("7:30 AM", "Sat 09:00" beyond a day), and
+     * whether one rings (the timer card then offers Snooze) */
+    { struct alarm a; time_t at = alarms_next(&a), t = time(NULL); now_s.alarm[0] = 0;
+      if (at > 0) { char hm[24]; alarms_time_text(a.hour, a.min, alarms_h24(), hm, sizeof hm);
+                    if (at - t >= 86400 - 60) { struct tm tm; char d[8]; localtime_r(&at, &tm); strftime(d, sizeof d, "%a", &tm); snprintf(now_s.alarm, sizeof now_s.alarm, "%s %s", d, hm); }
+                    else snprintf(now_s.alarm, sizeof now_s.alarm, "%s", hm); } }
+    now_s.aring = core_alarm_ringing() != 0;
     now_s.oobe = core_oobe(); now_s.mpage = atomic_load(&music_page);
     clean(now_s.timers, sizeof now_s.timers, names);
     for (int i = 0; i < now_s.nrun; i++) { char c[sizeof now_s.run[0].name]; clean(c, sizeof c, now_s.run[i].name); memcpy(now_s.run[i].name, c, sizeof c); }
@@ -858,6 +867,8 @@ static void *writer(void *arg)
         if (now_s.mpage != sent_s.mpage) put(&o, "mpage %d", now_s.mpage);
         if (now_s.evol != sent_s.evol) put(&o, "ev %d", now_s.evol);
         if (strcmp(now_s.timers, sent_s.timers)) put(&o, "timers %s", now_s.timers);
+        if (strcmp(now_s.alarm, sent_s.alarm)) put(&o, "al %s", now_s.alarm);
+        if (now_s.aring != sent_s.aring) put(&o, "ar %d", now_s.aring);
         if (strcmp(now_s.peer, sent_s.peer)) put(&o, "peer %s", now_s.peer);
         if (now_s.nrun != sent_s.nrun || memcmp(now_s.run, sent_s.run, sizeof now_s.run)) {   /* what is left, from now */
             char l[1000]; size_t n = (size_t)snprintf(l, sizeof l, "tl %d %u", now_s.nrun, ++tl_seq);

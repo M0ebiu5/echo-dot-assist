@@ -1031,6 +1031,8 @@ void scene_msg(struct scene *s, const char *line, long long now)
         if (home_known && !home_chosen && !eq(was, home_app(s))) { home_new = 1; home_apply(s); }
     }
     else if (eq(cmd, "timers")) snprintf(s->timers, sizeof s->timers, "%s", a);
+    else if (eq(cmd, "al")) snprintf(s->alarm, sizeof s->alarm, "%s", a);
+    else if (eq(cmd, "ar")) s->aring = atoi(a);
     else if (eq(cmd, "peer")) snprintf(s->peer, sizeof s->peer, "%s", a);
     else if (eq(cmd, "lg")) snprintf(s->lang, sizeof s->lang, "%s", eq(a, "-") ? "" : a);
     else if (eq(cmd, "tz")) { if (a[0]) setenv("TZ", a, 1); else unsetenv("TZ"); tzset(); }

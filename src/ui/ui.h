@@ -56,7 +56,7 @@
 /* actions (hits): who handles one goes by its range */
 enum {
     A_NONE,
-    A_POKE = 1, A_PLAYPAUSE, A_TOMUSIC, A_ANSWER, A_HANGUP, A_TIMERSTOP, A_WAKE,               /* face.c */
+    A_POKE = 1, A_PLAYPAUSE, A_TOMUSIC, A_ANSWER, A_HANGUP, A_TIMERSTOP, A_WAKE, A_SNOOZE,               /* face.c */
     A_DR_SHADE = 100, A_DR_HOME, A_DR_MUSIC, A_DR_DND, A_DR_SLEEP, A_DR_VOL, A_DR_PLAY, A_DR_NOW, A_DR_FACE,  /* drawer.c */
     A_M_TAB = 200, A_M_HOME, A_M_PLAY, A_M_PREV, A_M_NEXT, A_M_SHUFFLE, A_M_REPEAT, A_M_SEEK, A_M_VOL,  /* music.c */
     A_M_CAT, A_M_ITEM, A_M_BACK, A_M_DPLAY, A_M_DSHUF, A_M_DADD, A_M_DRADIO, A_M_QITEM, A_M_QDEL, A_M_QCLEAR,
@@ -178,6 +178,7 @@ struct scene {
     int slept;                          /* the drawer's Screen off put the screen out, not on since ("slept", scene_screen) */
     char lang[8];                       /* "lg": the language spoken at home, for the date (lang.c); "" English */
     char name[64], timers[256], peer[64], home[96], act[64], web[96];
+    char alarm[40]; int aring;          /* "al": the next alarm ("7:30 AM", "" none); "ar": an alarm rings (Snooze) */
     /* music as Sendspin tells it (scene.h: mt, mp, mc, art) */
     int music, mstate, mspeed, mvol, mmuted, mrepeat, mshuffle; long long mpos, mdur, mpos_at;
     /* play/pause shown at once (music_toggle); what Sendspin said meanwhile, for when it never agrees */
@@ -263,7 +264,7 @@ void fmt_time(char *out, size_t n, long long ms);
 /* widgets.c */
 enum { IC_PLAY, IC_PAUSE, IC_NEXT, IC_PREV, IC_SHUFFLE, IC_REPEAT, IC_REPEAT1, IC_NOTE, IC_QUEUE, IC_LIBRARY, IC_SEARCH,
        IC_SPEAKER, IC_SPEAKERS, IC_HOME, IC_MOON, IC_POWER, IC_BACK, IC_CLOSE, IC_PLUS, IC_CHECK, IC_RADIO, IC_MIC,
-       IC_PERSON, IC_ALBUM, IC_LIST, IC_BACKSPACE, IC_SHIFT, IC_FACE, IC_MORE, IC_GROUP, IC_DISC, IC_QR };
+       IC_PERSON, IC_ALBUM, IC_LIST, IC_BACKSPACE, IC_SHIFT, IC_FACE, IC_MORE, IC_GROUP, IC_DISC, IC_QR, IC_ALARM };
 void icon(struct scene *s, int id, int which, float cx, float cy, float r, uint32_t col, uint32_t bg);   /* id .. id + 7 */
 /* id .. id + 9 (its icon from id + 1); round_button id .. id + 8 */
 void button(struct scene *s, int id, float x0, float y0, float x1, float y1, const char *label, int ic, uint32_t bg, uint32_t fg, int act, int arg);

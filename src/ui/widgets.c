@@ -95,6 +95,15 @@ void icon(struct scene *s, int id, int which, float cx, float cy, float r, uint3
         rrect(s, id + 1, cx - 0.62f * r, cy - 0.2f * r, cx + 0.62f * r, cy + 0.8f * r, 0.08f * r, col, 255);
         rrect(s, id + 2, cx - 0.18f * r, cy + 0.25f * r, cx + 0.18f * r, cy + 0.8f * r, 0.04f * r, bg, 255);
         break;
+    case IC_ALARM:                                              /* an alarm clock: face, hands, two bells, feet */
+        arc(s, id, cx, cy + 0.1f * r, 0.66f * r, t, 0, 2 * PI, col, 255);
+        seg(s, id + 1, cx, cy + 0.1f * r, cx, cy - 0.3f * r, t, col);
+        seg(s, id + 2, cx, cy + 0.1f * r, cx + 0.28f * r, cy + 0.26f * r, t, col);
+        rrect(s, id + 3, cx - 0.98f * r, cy - 0.98f * r, cx - 0.48f * r, cy - 0.48f * r, 0.25f * r, col, 255);
+        rrect(s, id + 4, cx + 0.48f * r, cy - 0.98f * r, cx + 0.98f * r, cy - 0.48f * r, 0.25f * r, col, 255);
+        seg(s, id + 5, cx - 0.42f * r, cy + 0.68f * r, cx - 0.62f * r, cy + 0.95f * r, t, col);
+        seg(s, id + 6, cx + 0.42f * r, cy + 0.68f * r, cx + 0.62f * r, cy + 0.95f * r, t, col);
+        break;
     case IC_MOON:
         rrect(s, id, cx - 0.75f * r, cy - 0.75f * r, cx + 0.75f * r, cy + 0.75f * r, 0.75f * r, col, 255);
         rrect(s, id + 1, cx - 0.35f * r, cy - 1.0f * r, cx + 1.0f * r, cy + 0.35f * r, 0.68f * r, bg, 255);
