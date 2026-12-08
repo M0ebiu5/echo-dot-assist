@@ -350,7 +350,7 @@ static void timers_draw(struct scene *s, struct gfx *g, int ringing)
 /* the next alarm over an app: an alarm clock and its time on a dark pill, top right; the rest of the layer clear */
 static void alarm_draw(struct scene *s, struct gfx *g)
 {
-    float H = (float)s->h, W = (float)s->w, px = H * 0.055f, tw = width(s, s->alarm, strlen(s->alarm), px, 0);
+    float H = (float)s->h, W = (float)s->w, px = H * 0.0825f, tw = width(s, s->alarm, strlen(s->alarm), px, 0);
     float r = 0.42f * px, pad = 0.5f * px, gap = 0.35f * px, ph = 1.6f * px, pw = pad + 2 * r + gap + tw + pad;
     float x1 = W - H * 0.03f, x0 = x1 - pw, y0 = H * 0.03f, cy = y0 + ph / 2;
     gfx_rrect(g, x0, y0, x1, y0 + ph, ph / 2, 0x101216, 200);
